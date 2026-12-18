@@ -41,13 +41,7 @@
       ],
       "id": "e8b6b145-d477-4cb8-b455-d8cf8a1dadd2",
       "name": "Supabase Vector Store",
-      "notesInFlow": false,
-      "credentials": {
-        "supabaseApi": {
-          "id": "kbNqvUzivwmyGM7z",
-          "name": "Supabase account"
-        }
-      }
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -73,13 +67,7 @@
       ],
       "id": "d622c084-12e9-4629-9576-8006eba99759",
       "name": "Embeddings Google Gemini",
-      "alwaysOutputData": true,
-      "credentials": {
-        "googlePalmApi": {
-          "id": "R8czYlgYHsTAFItc",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -100,13 +88,7 @@
       ],
       "id": "2b3b6fc9-f899-47ac-acb4-67ba55c15b6b",
       "name": "HTTP Request",
-      "alwaysOutputData": true,
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "3YonY3OoIEVzE3Ol",
-          "name": "Header Auth account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
