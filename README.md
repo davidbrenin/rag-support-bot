@@ -8,13 +8,13 @@ Generic chatbots hallucinate warranty, refund, and shipping rules. For a service
 ## The Solution
 Two n8n workflows backed by Supabase pgvector:
 
-1. **Ingestion Pipeline** (`workflows/rag-ingestion.json`)
+1. **Ingestion Pipeline** (`workflows/rag-ingestion-v2.json`)
    - Reads `novatech-policy.txt`
    - Splits into explicit 1,000-character chunks with 200-character overlap (`Recursive Character Text Splitter`)
    - Embeds chunks with Google Gemini (`gemini-embedding-001`, 3,072 dims)
    - Stores vectors + text + metadata in the Supabase `documents` table
 
-2. **Query Pipeline** (`workflows/rag-query-bot.json`)
+2. **Query Pipeline** (`workflows/rag-query-bot-v2.json`)
    - Receives `POST { "Message": "..." }`
    - Retrieves top 4 matching chunks via `match_documents` (similarity + `chunk_id` embedded in metadata)
    - Filters chunks in JavaScript using a **0.6 similarity threshold**
