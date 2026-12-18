@@ -391,7 +391,10 @@
 
         const data = await response.json();
 
-        answerText.textContent = data.answer || "No answer returned.";
+        const safeAnswer = escapeHtml(data.answer || "No answer returned.")
+            .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+            .replace(/\n/g, "<br>");
+        answerText.innerHTML = safeAnswer;
         answerBox.style.display = "block";
 
         metaRow.innerHTML = `
