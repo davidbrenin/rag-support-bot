@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaTech Support — RAG Demo</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2e;
+      --panel-2: #0f172a;
+      --border: #22314f;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --danger: #f87171;
+      --ok: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(1200px 600px at 20% -10%, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #0b1220;
+      font-size: 18px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      padding: 6px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 96px;
+      resize: vertical;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font: inherit;
+      line-height: 1.5;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.15);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .chip {
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      border-radius: 999px;
+      transition: border-color 0.15s ease, transform 0.05s ease;
+    }
+
+    .chip:hover { border-color: var(--accent); }
+    .chip:active { transform: scale(0.98); }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-weight: 700;
+      font: inherit;
+      color: #06121f;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      transition: opacity 0.15s ease, transform 0.05s ease;
+    }
+
+    button:hover { opacity: 0.95; }
+    button:active { transform: scale(0.99); }
+    button:disabled {
+      background: #334155;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--ok); }
+
+    .answer {
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+
+    .answer h2 {
+      margin: 0 0 10px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      padding: 5px 9px;
+      border-radius: 999px;
+    }
+
+    .sources {
+      margin-top: 22px;
+    }
+
+    .sources h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .source {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-left: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .source-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+    }
+
+    .source-head strong { color: var(--text); }
+
+    .tag {
+      font-size: 0.72rem;
+      border: 1px solid var(--border);
+      padding: 3px 7px;
+      border-radius: 999px;
+      color: var(--muted);
+    }
+
+    .snippet {
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .empty-sources {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    footer {
+      margin-top: 30px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">N</div>
+        <div>
+          <h1>NovaTech Support</h1>
+          <p class="sub">Answers strictly from the official policy manual.</p>
+        </div>
+      </div>
+      <div class="badge">RAG · Supabase pgvector · Groq 120B</div>
+    </header>
+
+    <div class="card">
+      <label for="question">Ask a policy question</label>
+      <textarea id="question" placeholder="e.g. What is the warranty on accessories?"></textarea>
+
+      <div class="chips">
+        <button type="button" class="chip" data-q="What is the warranty on accessories?">Accessory warranty</button>
+        <button type="button" class="chip" data-q="I bought a laptop 8 months ago and dropped it. Is it covered under warranty?">Dropped laptop</button>
+        <button type="button" class="chip" data-q="I'm a NovaTech Plus member. Can I return a product after 45 days?">Plus 45-day return</button>
+        <button type="button" class="chip" data-q="Do you offer a military discount?">Military discount (out of scope)</button>
+      </div>
+
+      <div class="actions">
+        <button id="askBtn">Ask NovaTech</button>
+        <span id="status" class="status"></span>
+      </div>
+    </div>
+
+    <div id="answerBox" class="answer" style="display:none;">
+      <h2>Answer</h2>
+      <div id="answerText"></div>
+      <div id="metaRow" class="meta-row"></div>
+    </div>
+
+    <div id="sourcesBox" class="sources" style="display:none;">
+      <h3>Sources used</h3>
+      <div id="sourcesList"></div>
+    </div>
+
+    <footer>
+      Demo only · NovaTech Electronics is fictional · No auto-send, answers are grounded in the policy manual.
+    </footer>
+  </div>
+
+  <script>
+    // ⚠️ Replace with your current Cloudflare tunnel URL + production webhook path
+    const WEBHOOK_URL = "https://YOUR-TUNNEL.trycloudflare.com/webhook/rag-query-bot";
+
+    const questionEl = document.getElementById("question");
+    const askBtn = document.getElementById("askBtn");
+    const statusEl = document.getElementById("status");
+    const answerBox = document.getElementById("answerBox");
+    const answerText = document.getElementById("answerText");
+    const metaRow = document.getElementById("metaRow");
+    const sourcesBox = document.getElementById("sourcesBox");
+    const sourcesList = document.getElementById("sourcesList");
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        questionEl.value = chip.dataset.q;
+        questionEl.focus();
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function renderSources(sources) {
+      sourcesList.innerHTML = "";
+
+      if (!Array.isArray(sources) || sources.length === 0) {
+        sourcesList.innerHTML = '<div class="empty-sources">No sources were used — the answer was an abstention or out-of-scope response.</div>';
+        return;
+      }
+
+      sources.forEach((s) => {
+        const div = document.createElement("div");
+        div.className = "source";
+        div.innerHTML = `
+          <div class="source-head">
+            <strong>Source ${escapeHtml(s.source)}</strong>
+            <span class="tag">${escapeHtml(s.section || "Unknown section")}</span>
+            <span class="tag">chunk_id: ${escapeHtml(s.chunk_id ?? "n/a")}</span>
+            <span class="tag">similarity: ${escapeHtml(s.similarity ?? "n/a")}</span>
+          </div>
+          <div class="snippet">${escapeHtml(s.snippet || "")}</div>
+        `;
+        sourcesList.appendChild(div);
+      });
+    }
+
+    async function ask() {
+      const question = questionEl.value.trim();
+      if (!question) return;
+
+      askBtn.disabled = true;
+      askBtn.textContent = "Searching policy...";
+      statusEl.className = "status";
+      statusEl.textContent = "Retrieving relevant chunks...";
+      answerBox.style.display = "none";
+      sourcesBox.style.display = "none";
+
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ Message: question })
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        answerText.textContent = data.answer || "No answer returned.";
+        answerBox.style.display = "block";
+
+        metaRow.innerHTML = `
+          <span class="pill">Sources used: ${escapeHtml(data.sources_used ?? 0)}</span>
+          <span class="pill">Question: ${escapeHtml(data.question || question)}</span>
+        `;
+
+        renderSources(data.sources);
+        sourcesBox.style.display = "block";
+
+        statusEl.className = "status ok";
+        statusEl.textContent = "Grounded answer ready.";
+      } catch (err) {
+        console.error(err);
+        statusEl.className = "status error";
+        statusEl.textContent = `Error: ${err.message}. Check the Cloudflare tunnel, published workflow, and CORS settings.`;
+      } finally {
+        askBtn.disabled = false;
+        askBtn.textContent = "Ask NovaTech";
+      }
+    }
+
+    askBtn.addEventListener("click", ask);
+    questionEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") ask();
+    });
+  </script>
+</body>
+</html>
