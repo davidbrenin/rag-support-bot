@@ -1,17 +1,18 @@
+-- Enable pgvector
 create extension if not exists vector;
 
-drop table if exists documents;
-
-create table documents (
+-- Create table ONLY if it does not already exist (no data wipe)
+create table if not exists documents (
   id bigserial primary key,
   content text,
   metadata jsonb,
   embedding vector(3072)
 );
 
+-- Safely update the search function (does not delete table data)
 create or replace function match_documents (
   query_embedding vector(3072),
-  match_count int default null,
+  match_count int default 4,
   filter jsonb default '{}'
 )
 returns table (
@@ -33,6 +34,6 @@ begin
   from documents
   where documents.metadata @> filter
   order by documents.embedding <=> query_embedding
-  limit match_count;
+  limit coalesce(match_count, 4);
 end;
 $$;
