@@ -16,6 +16,7 @@
       --accent-2: #6366f1;
       --danger: #f87171;
       --ok: #34d399;
+      --warn: #fbbf24;
     }
 
     * { box-sizing: border-box; }
@@ -142,6 +143,7 @@
       align-items: center;
       gap: 12px;
       margin-top: 14px;
+      flex-wrap: wrap;
     }
 
     button {
@@ -167,9 +169,11 @@
     .status {
       color: var(--muted);
       font-size: 0.85rem;
+      line-height: 1.4;
     }
 
-    .status.error { color: var(--danger); }
+    .status.error { color: var(--danger); font-weight: 600; }
+    .status.warn { color: var(--warn); }
     .status.ok { color: var(--ok); }
 
     .answer {
@@ -179,7 +183,7 @@
       border: 1px solid var(--border);
       background: var(--panel-2);
       line-height: 1.65;
-      white-space: pre-wrap;
+      white-space: normal;
     }
 
     .answer h2 {
@@ -266,8 +270,6 @@
       font-size: 0.8rem;
       text-align: center;
     }
-
-    a { color: var(--accent); }
   </style>
 </head>
 <body>
@@ -285,7 +287,7 @@
 
     <div class="card">
       <label for="question">Ask a policy question</label>
-      <textarea id="question" placeholder="e.g. What is the warranty on accessories?"></textarea>
+      <textarea id="question" maxlength="1600" placeholder="e.g. What is the warranty on accessories?"></textarea>
 
       <div class="chips">
         <button type="button" class="chip" data-q="What is the warranty on accessories?">Accessory warranty</button>
@@ -312,13 +314,14 @@
     </div>
 
     <footer>
-      Demo only · NovaTech Electronics is fictional · No auto-send, answers are grounded in the policy manual.
+      Demo only · NovaTech Electronics is fictional · Answers are grounded in the policy manual.
     </footer>
   </div>
 
   <script>
     // ⚠️ Replace with your current Cloudflare tunnel URL + production webhook path
     const WEBHOOK_URL = "https://polymer-natural-comparison-slots.trycloudflare.com/webhook/rag-query-bot";
+    const REQUEST_TIMEOUT_MS = 20000;
 
     const questionEl = document.getElementById("question");
     const askBtn = document.getElementById("askBtn");
@@ -333,8 +336,14 @@
       chip.addEventListener("click", () => {
         questionEl.value = chip.dataset.q;
         questionEl.focus();
+        setStatus("", "");
       });
     });
+
+    function setStatus(text, cls = "") {
+      statusEl.className = `status ${cls}`.trim();
+      statusEl.textContent = text;
+    }
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -343,11 +352,43 @@
         .replaceAll(">", "&gt;");
     }
 
+    function renderAnswerMarkdown(text) {
+      return escapeHtml(text)
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\n/g, "<br>");
+    }
+
+    function validateQuestion(raw) {
+      const q = raw.trim();
+
+      if (!q) {
+        return "Please enter a question about NovaTech policies.";
+      }
+      if (q.length < 3) {
+        return "Your question is too short. Please add a little more detail.";
+      }
+      if (q.length > 1500) {
+        return "Your question is too long. Please keep it under 1500 characters.";
+      }
+
+      const letters = (q.match(/[A-Za-z]/g) || []).length;
+      if (letters < 2) {
+        return "Please enter a question using words, not just symbols or numbers.";
+      }
+
+      if (/(.)\1{15,}/.test(q)) {
+        return "Your message looks like repeated characters. Please enter a clear question.";
+      }
+
+      return null;
+    }
+
     function renderSources(sources) {
       sourcesList.innerHTML = "";
 
       if (!Array.isArray(sources) || sources.length === 0) {
-        sourcesList.innerHTML = '<div class="empty-sources">No sources were used — the answer was an abstention or out-of-scope response.</div>';
+        sourcesList.innerHTML =
+          '<div class="empty-sources">No sources were used — this was an abstention or out-of-scope response.</div>';
         return;
       }
 
@@ -367,34 +408,107 @@
       });
     }
 
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function classifyHttpFailure(status) {
+      // Cloudflare tunnel offline / origin unreachable / workflow not published
+      if ([404, 502, 503, 504, 530].includes(status)) {
+        return "offline";
+      }
+      if (status === 429) {
+        return "rate_limit";
+      }
+      if (status >= 500) {
+        return "server_error";
+      }
+      return "generic";
+    }
+
     async function ask() {
-      const question = questionEl.value.trim();
-      if (!question) return;
+      const rawQuestion = questionEl.value;
+      const validationError = validateQuestion(rawQuestion);
+
+      if (validationError) {
+        setStatus(validationError, "error");
+        answerBox.style.display = "none";
+        sourcesBox.style.display = "none";
+        return;
+      }
+
+      const question = rawQuestion.trim();
 
       askBtn.disabled = true;
       askBtn.textContent = "Searching policy...";
-      statusEl.className = "status";
-      statusEl.textContent = "Retrieving relevant chunks...";
+      setStatus("Retrieving relevant chunks...", "");
       answerBox.style.display = "none";
       sourcesBox.style.display = "none";
 
       try {
-        const response = await fetch(WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ Message: question })
-        });
+        const response = await fetchWithTimeout(
+          WEBHOOK_URL,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ Message: question })
+          },
+          REQUEST_TIMEOUT_MS
+        );
 
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          const kind = classifyHttpFailure(response.status);
+
+          if (kind === "offline") {
+            setStatus(
+              "NovaTech Support is currently offline. Please try again later or contact support@novatech.example.",
+              "error"
+            );
+          } else if (kind === "rate_limit") {
+            setStatus(
+              "NovaTech Support is receiving too many requests right now. Please try again in a moment.",
+              "warn"
+            );
+          } else if (kind === "server_error") {
+            setStatus(
+              "NovaTech Support is temporarily unavailable. Please try again shortly.",
+              "error"
+            );
+          } else {
+            setStatus(`Request failed (HTTP ${response.status}).`, "error");
+          }
+          return;
         }
 
-        const data = await response.json();
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          // Cloudflare/tunnel sometimes returns HTML error pages with 200 in odd cases
+          setStatus(
+            "NovaTech Support is currently offline or returned an invalid response. Please try again later.",
+            "error"
+          );
+          return;
+        }
 
-        const safeAnswer = escapeHtml(data.answer || "No answer returned.")
-            .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-            .replace(/\n/g, "<br>");
-        answerText.innerHTML = safeAnswer;
+        if (!data || typeof data !== "object" || !("answer" in data)) {
+          setStatus(
+            "NovaTech Support returned an unexpected response. Please try again.",
+            "error"
+          );
+          return;
+        }
+
+        answerText.innerHTML = renderAnswerMarkdown(
+          data.answer || "No answer returned."
+        );
         answerBox.style.display = "block";
 
         metaRow.innerHTML = `
@@ -405,12 +519,29 @@
         renderSources(data.sources);
         sourcesBox.style.display = "block";
 
-        statusEl.className = "status ok";
-        statusEl.textContent = "Grounded answer ready.";
+        setStatus("Grounded answer ready.", "ok");
       } catch (err) {
         console.error(err);
-        statusEl.className = "status error";
-        statusEl.textContent = `Error: ${err.message}. Check the Cloudflare tunnel, published workflow, and CORS settings.`;
+
+        if (err && err.name === "AbortError") {
+          setStatus(
+            "Request timed out. NovaTech Support may be offline. Please try again later.",
+            "error"
+          );
+        } else if (
+          err instanceof TypeError ||
+          /failed to fetch|networkerror|load failed/i.test(String(err.message || ""))
+        ) {
+          setStatus(
+            "NovaTech Support is currently offline. Please try again later or contact support@novatech.example.",
+            "error"
+          );
+        } else {
+          setStatus(
+            `Unable to reach NovaTech Support (${err.message || "unknown error"}).`,
+            "error"
+          );
+        }
       } finally {
         askBtn.disabled = false;
         askBtn.textContent = "Ask NovaTech";
