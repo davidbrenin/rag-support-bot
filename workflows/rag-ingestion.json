@@ -57,8 +57,8 @@
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        584,
-        232
+        592,
+        240
       ],
       "id": "fbb3f6d8-8bed-410e-a7f4-5c88d84e47b0",
       "name": "Default Data Loader"
@@ -68,8 +68,8 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        456,
-        232
+        464,
+        240
       ],
       "id": "4c79413b-acf5-44a3-95f5-987f3553ac0e",
       "name": "Embeddings Google Gemini"
@@ -82,8 +82,8 @@
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        664,
-        440
+        672,
+        448
       ],
       "id": "74038121-e3d8-410d-9c3e-dfd48448c787",
       "name": "Recursive Character Text Splitter"
