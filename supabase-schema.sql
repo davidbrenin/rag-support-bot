@@ -40,5 +40,3 @@ end;
 $$;
 
 notify pgrst, 'reload schema';
-
-delete from documents;
