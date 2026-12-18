@@ -1,0 +1,220 @@
+{
+  "name": "RAG Query Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rag-query",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cdad3736-644c-48b1-be82-d911e3d53347",
+      "name": "Webhook",
+      "webhookId": "1743257f-0720-4f17-8904-3fa5083bfd47"
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "prompt": "={{ $json.body.Message }}",
+        "includeDocumentMetadata": false,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        16
+      ],
+      "id": "04272a4d-2dc4-48c3-bde9-30e5287197c4",
+      "name": "Supabase Vector Store"
+    },
+    {
+      "parameters": {
+        "jsCode": "const chunks = $input.all();\n\nconst context = chunks\n  .map((item, i) => {\n    const text =\n      item.json.pageContent ??\n      item.json.document?.pageContent ??\n      JSON.stringify(item.json);\n\n    return `[Chunk ${i + 1}]\\n${text}`;\n  })\n  .join(\"\\n\\n---\\n\\n\");\n\nconst webhookJson = $('Webhook').first().json;\nconst question =\n  webhookJson.Message ??\n  webhookJson.body?.Message ??\n  \"No question provided\";\n\nreturn [\n  {\n    json: {\n      question,\n      context,\n      sourceCount: chunks.length,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        16
+      ],
+      "id": "09eacc3f-b6c6-4ded-88c4-8748da2e2976",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        320,
+        224
+      ],
+      "id": "4a8d7f4e-7510-4857-836c-2a498f28b7b5",
+      "name": "Embeddings Google Gemini"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  JSON.stringify({\n    model: \"openai/gpt-oss-120b\",\n    temperature: 0.1,\n    messages: [\n      {\n        role: \"system\",\n        content: \"You are a customer support assistant for NovaTech Electronics. Answer the customer's question using ONLY the provided policy context below. Do not invent rules, prices, or timeframes. If the answer is not contained in the context, say clearly: 'I don\\\\'t have enough information in the NovaTech policy to answer that. Please contact support@novatech.example.'\\n\\n--- POLICY CONTEXT ---\\n\" + $json.context + \"\\n--- END CONTEXT ---\"\n      },\n      {\n        role: \"user\",\n        content: $json.question\n      }\n    ]\n  })\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        768,
+        16
+      ],
+      "id": "a8b80fd5-a8b3-4f30-a940-f96fc42dc900",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1184,
+        16
+      ],
+      "id": "2e7a290f-1335-4d51-ae13-c7c5fd97cdab",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9b8c0967-87f4-423a-8952-748791f725b7",
+              "name": "answer",
+              "value": "={{ $json.choices[0].message.content }}",
+              "type": "string"
+            },
+            {
+              "id": "6c8b9a50-d016-41f7-a1a9-81398ac21841",
+              "name": "question",
+              "value": "={{ $('Code in JavaScript').item.json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "c379037e-da6e-467f-bf8d-16f7d9e5bdb6",
+              "name": "source-used",
+              "value": "={{ $('Code in JavaScript').item.json.sourceCount }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        992,
+        16
+      ],
+      "id": "917e4c17-a973-40ac-86c6-5af24a07216d",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6fb66c99-b45a-4836-ad89-44718eb7ab38",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2b3a08252ed857050e45c37066def7835cbe15648a765d86189e74ea9381034d"
+  },
+  "nodeGroups": [],
+  "id": "b3UsQHXQnWCKQ4LV",
+  "tags": []
+}
