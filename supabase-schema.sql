@@ -1,3 +1,20 @@
+-- 1) Enable pgvector
+create extension if not exists vector;
+
+-- 2) Create the documents table only if it doesn't already exist (non-destructive)
+create table if not exists documents (
+  id bigserial primary key,
+  content text,
+  metadata jsonb,
+  embedding vector(3072)
+);
+
+-- Note: No ANN index is created here because pgvector's standard ivfflat/hnsw indexes
+-- support up to 2000 dimensions, and Gemini embeddings are 3072 dims.
+-- For ~20–100 chunks, exact sequential scan is fast and accurate.
+-- If the dataset grows large, use a halfvec index or switch to a 768-dim embedding model.
+
+-- 3) Create or replace the similarity search function
 create or replace function match_documents (
   query_embedding vector(3072),
   match_count int default 4,
@@ -39,4 +56,5 @@ begin
 end;
 $$;
 
+-- 4) Force PostgREST to reload schema cache
 notify pgrst, 'reload schema';
