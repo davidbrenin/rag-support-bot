@@ -37,7 +37,7 @@ Two n8n workflows backed by Supabase pgvector:
 - **Supabase + pgvector** — vector database & SQL `match_documents` similarity search
 - **Google Gemini embeddings** (`gemini-embedding-001`, 3,072 dimensions) — document & query vectorization
 - **Groq `openai/gpt-oss-120b`** — grounded answer generation
-- **DeepSeek** — Chief Technology Officer / AI pair-programming architect (system design, prompt engineering, debugging, and QA review) 😎
+- **DeepSeek** — Chief Technology Officer / AI pair-programming architect (system design, prompt engineering, debugging, and QA review)
 
 ## API Contract
 
@@ -118,3 +118,4 @@ See `TESTING.md`. All 9 validation cases pass, including:
 - Fixed 1000/200 chunking works well for this manual; larger PDFs should use heading-aware or semantic splitting.
 - No reranker yet; similarity ordering is used directly.
 - n8n runs locally for this demo; production requires a VPS or n8n Cloud for 24/7 uptime.
+- Live demo requires the local n8n instance and Cloudflare tunnel to be running. In production, n8n would be deployed on a VPS or n8n Cloud for 24/7 availability.
