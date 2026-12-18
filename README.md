@@ -174,8 +174,8 @@ $b='{"Message":"hhhhhhhhhhhhhhhhhhhh"}'; Invoke-RestMethod -Uri "http://localhos
 2. Run the safe `supabase-schema.sql` in the SQL Editor (non-destructive; uses `create table if not exists` and `create or replace function`).
 3. Get a free Google AI Studio API key (Gemini embeddings) and a free Groq API key.
 4. Start n8n with Docker so `/home/node/.n8n-files/novatech-policy.txt` exists inside the container.
-5. Import and run `workflows/rag-ingestion-v2.json` once to populate `documents`.
-6. Import `workflows/rag-query-bot-v2.json`, attach Supabase/Gemini/Groq credentials, turn on **Include Metadata** on the Supabase Vector Store node, enable Groq error output, and **Publish** the workflow.
+5. Import and run `workflows/rag-ingestion.json` once to populate `documents`.
+6. Import `workflows/rag-query-bot.json`, attach Supabase/Gemini/Groq credentials, turn on **Include Metadata** on the Supabase Vector Store node, enable Groq error output, and **Publish** the workflow.
 7. Start the Cloudflare tunnel: `cloudflared tunnel --url http://localhost:5678`.
 8. Update `WEBHOOK_URL` in `website/index.html` with the current tunnel URL + `/webhook/rag-query-bot`.
 9. Push to GitHub; set Vercel Root Directory to `website`; redeploy.
